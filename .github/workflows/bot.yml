@@ -1,0 +1,23 @@
+name: facebot
+on:
+  schedule:
+    - cron: "0 */6 * * *"      # перезапуск каждые 6 часов (лимит задачи у GitHub — 6 ч)
+  workflow_dispatch:            # ручной запуск кнопкой "Run workflow"
+concurrency:
+  group: facebot                # две копии бота одновременно нельзя (конфликт getUpdates)
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python bot.py
+        env:
+          BOT_TOKEN: ${{ 9295260992:AAEcz9_2o8Bu-FjyZhf-tc27z16kzLO-IoA }}
+          ADMIN_ID: ${{ 6533450096 }}
