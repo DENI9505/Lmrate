@@ -1,0 +1,1061 @@
+{
+ "_help": "Редактируй этот файл и отправь боту /reload. Подробности в README.md. Все диапазоны — стартовые эвристики, их нужно калибровать.",
+ "tiers": {
+  "T1": 85,
+  "T2": 70,
+  "T3": 55,
+  "T4": 40
+ },
+ "display_order": [
+  "Overall",
+  "Harmony",
+  "Sexual Dimorphism",
+  "Symmetry",
+  "Facial Thirds",
+  "Facial Fifths",
+  "Bone Structure",
+  "Eye Area",
+  "Midface Ratio",
+  "Canthal Tilt",
+  "Jawline",
+  "Chin Projection",
+  "Cheekbones",
+  "fWHR",
+  "Compactness",
+  "Averageness",
+  "Neoteny",
+  "Skin Quality",
+  "Feature Proportions",
+  "Facial Convexity",
+  "Facial Balance"
+ ],
+ "metrics": {
+  "thirds_dev": {
+   "label": "Отклонение третей от 1/3",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.05
+      ],
+      "tol": 0.1
+     }
+    }
+   }
+  },
+  "third_upper": {
+   "label": "Верхняя треть",
+   "fmt": "{:.2f}",
+   "specs": {}
+  },
+  "third_mid": {
+   "label": "Средняя треть",
+   "fmt": "{:.2f}",
+   "specs": {}
+  },
+  "third_lower": {
+   "label": "Нижняя треть",
+   "fmt": "{:.2f}",
+   "specs": {
+    "neoteny": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       0.38,
+       0.31
+      ]
+     }
+    }
+   }
+  },
+  "lower_split": {
+   "label": "Подбородок / нижняя треть (идеал ~2/3)",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.62,
+       0.72
+      ],
+      "tol": 0.06
+     }
+    }
+   }
+  },
+  "fifths_dev": {
+   "label": "Отклонение пятых от 1/5",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.06
+      ],
+      "tol": 0.12
+     }
+    }
+   }
+  },
+  "asym": {
+   "label": "Асимметрия (общая)",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.02
+      ],
+      "tol": 0.04
+     }
+    }
+   }
+  },
+  "asym_eyes": {
+   "label": "Асимметрия глаз",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.05
+      ],
+      "tol": 0.08
+     }
+    }
+   }
+  },
+  "asym_brows": {
+   "label": "Асимметрия бровей",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.015
+      ],
+      "tol": 0.03
+     }
+    }
+   }
+  },
+  "asym_mouth": {
+   "label": "Асимметрия рта",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.01
+      ],
+      "tol": 0.03
+     }
+    }
+   }
+  },
+  "asym_jaw": {
+   "label": "Асимметрия челюсти",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       0.02
+      ],
+      "tol": 0.04
+     }
+    }
+   }
+  },
+  "eye_aspect": {
+   "label": "Eye height/width",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.3,
+       0.42
+      ],
+      "tol": 0.08
+     }
+    },
+    "neoteny": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       0.28,
+       0.45
+      ]
+     }
+    },
+    "dimorphism": {
+     "male": null,
+     "female": {
+      "mode": "lin",
+      "range": [
+       0.28,
+       0.45
+      ]
+     }
+    }
+   }
+  },
+  "icd_ew": {
+   "label": "Межглазное / ширина глаза",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.95,
+       1.15
+      ],
+      "tol": 0.2
+     }
+    }
+   }
+  },
+  "ew_W": {
+   "label": "Ширина глаза / ширина лица",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.19,
+       0.23
+      ],
+      "tol": 0.03
+     }
+    },
+    "neoteny": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       0.17,
+       0.25
+      ]
+     }
+    }
+   }
+  },
+  "ipd_W": {
+   "label": "IPD / ширина лица",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.44,
+       0.5
+      ],
+      "tol": 0.03
+     }
+    }
+   }
+  },
+  "canthal_tilt": {
+   "label": "Canthal tilt",
+   "fmt": "{:+.1f}°",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       3,
+       8
+      ],
+      "tol": 4
+     }
+    }
+   }
+  },
+  "brow_gap": {
+   "label": "Бровь–веко / ширина глаза",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.55,
+       0.95
+      ],
+      "tol": 0.2
+     }
+    },
+    "dimorphism": {
+     "male": {
+      "mode": "lin",
+      "range": [
+       0.95,
+       0.55
+      ]
+     },
+     "female": {
+      "mode": "lin",
+      "range": [
+       0.55,
+       0.95
+      ]
+     }
+    }
+   }
+  },
+  "brow_tilt": {
+   "label": "Наклон бровей",
+   "fmt": "{:+.1f}°",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0,
+       12
+      ],
+      "tol": 6
+     }
+    }
+   }
+  },
+  "midface_ratio": {
+   "label": "Midface ratio (IPD / зрачки–рот)",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       1.0,
+       1.08
+      ],
+      "tol": 0.1
+     }
+    }
+   }
+  },
+  "compactness": {
+   "label": "Compactness (зрачки–рот / высота)",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.34,
+       0.4
+      ],
+      "tol": 0.03
+     }
+    },
+    "dimorphism": {
+     "male": {
+      "mode": "lin",
+      "range": [
+       0.4,
+       0.33
+      ]
+     },
+     "female": null
+    }
+   }
+  },
+  "fwhr": {
+   "label": "fWHR",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "male": {
+      "mode": "band",
+      "range": [
+       1.85,
+       2.15
+      ],
+      "tol": 0.2
+     },
+     "female": {
+      "mode": "band",
+      "range": [
+       1.7,
+       2.0
+      ],
+      "tol": 0.2
+     }
+    },
+    "dimorphism": {
+     "male": {
+      "mode": "lin",
+      "range": [
+       1.7,
+       2.1
+      ]
+     },
+     "female": {
+      "mode": "lin",
+      "range": [
+       2.0,
+       1.7
+      ]
+     }
+    }
+   }
+  },
+  "tfwhr": {
+   "label": "TFWHR (высота/ширина лица)",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       1.1,
+       1.3
+      ],
+      "tol": 0.1
+     }
+    }
+   }
+  },
+  "forehead_W": {
+   "label": "Ширина висков / скулы",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.78,
+       0.95
+      ],
+      "tol": 0.07
+     }
+    }
+   }
+  },
+  "jaw_W": {
+   "label": "CBS: челюсть / скулы",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "male": {
+      "mode": "band",
+      "range": [
+       0.78,
+       0.92
+      ],
+      "tol": 0.06
+     },
+     "female": {
+      "mode": "band",
+      "range": [
+       0.7,
+       0.85
+      ],
+      "tol": 0.06
+     }
+    },
+    "dimorphism": {
+     "male": {
+      "mode": "lin",
+      "range": [
+       0.7,
+       0.92
+      ]
+     },
+     "female": {
+      "mode": "lin",
+      "range": [
+       0.85,
+       0.7
+      ]
+     }
+    }
+   }
+  },
+  "gonial": {
+   "label": "Гониальный угол",
+   "fmt": "{:.0f}°",
+   "specs": {
+    "default": {
+     "male": {
+      "mode": "band",
+      "range": [
+       115,
+       135
+      ],
+      "tol": 10
+     },
+     "female": {
+      "mode": "band",
+      "range": [
+       125,
+       145
+      ],
+      "tol": 10
+     }
+    }
+   }
+  },
+  "jaw_taper": {
+   "label": "Подбородок / челюсть",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.33,
+       0.48
+      ],
+      "tol": 0.07
+     }
+    }
+   }
+  },
+  "chin_W": {
+   "label": "Ширина подбородка / лица",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.27,
+       0.38
+      ],
+      "tol": 0.05
+     }
+    },
+    "dimorphism": {
+     "male": {
+      "mode": "lin",
+      "range": [
+       0.25,
+       0.4
+      ]
+     },
+     "female": {
+      "mode": "lin",
+      "range": [
+       0.38,
+       0.25
+      ]
+     }
+    }
+   }
+  },
+  "chin_proj": {
+   "label": "Проекция подбородка (z-прокси)",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.0,
+       0.08
+      ],
+      "tol": 0.05
+     }
+    }
+   }
+  },
+  "mouth_chin": {
+   "label": "Mouth : Chin",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.85,
+       1.1
+      ],
+      "tol": 0.15
+     }
+    }
+   }
+  },
+  "nosew_chinw": {
+   "label": "Nose W : Chin W",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.8,
+       1.0
+      ],
+      "tol": 0.1
+     }
+    }
+   }
+  },
+  "convexity": {
+   "label": "Convexity (G–Sn–Pg)",
+   "fmt": "{:.0f}°",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       160,
+       175
+      ],
+      "tol": 6
+     }
+    }
+   }
+  },
+  "nw_W": {
+   "label": "Ширина носа / лица",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.24,
+       0.29
+      ],
+      "tol": 0.03
+     }
+    },
+    "neoteny": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       0.32,
+       0.22
+      ]
+     }
+    }
+   }
+  },
+  "nw_icd": {
+   "label": "Ширина носа / межглазное",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.95,
+       1.15
+      ],
+      "tol": 0.15
+     }
+    }
+   }
+  },
+  "nhwr": {
+   "label": "NHWR (высота/ширина носа)",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       1.15,
+       1.45
+      ],
+      "tol": 0.15
+     }
+    }
+   }
+  },
+  "mouth_W": {
+   "label": "Ширина рта / лица",
+   "fmt": "{:.3f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.34,
+       0.42
+      ],
+      "tol": 0.04
+     }
+    }
+   }
+  },
+  "mouth_ipd": {
+   "label": "Ширина рта / IPD",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.78,
+       0.98
+      ],
+      "tol": 0.12
+     }
+    }
+   }
+  },
+  "mouth_nose": {
+   "label": "Рот : нос",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       1.4,
+       1.7
+      ],
+      "tol": 0.2
+     }
+    }
+   }
+  },
+  "lip_ratio": {
+   "label": "Нижняя/верхняя губа",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       1.3,
+       2.0
+      ],
+      "tol": 0.4
+     }
+    }
+   }
+  },
+  "lip_full": {
+   "label": "Полнота губ / ширина рта",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.25,
+       0.4
+      ],
+      "tol": 0.06
+     }
+    },
+    "neoteny": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       0.2,
+       0.4
+      ]
+     }
+    },
+    "dimorphism": {
+     "male": null,
+     "female": {
+      "mode": "lin",
+      "range": [
+       0.2,
+       0.4
+      ]
+     }
+    }
+   }
+  },
+  "philtrum": {
+   "label": "Фильтрум / подбородок",
+   "fmt": "{:.2f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       0.4,
+       0.6
+      ],
+      "tol": 0.12
+     }
+    }
+   }
+  },
+  "mouth_tilt": {
+   "label": "Наклон уголков рта",
+   "fmt": "{:+.1f}°",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "band",
+      "range": [
+       -2,
+       8
+      ],
+      "tol": 6
+     }
+    }
+   }
+  },
+  "skin_texture": {
+   "label": "Кожа: текстура (меньше = лучше)",
+   "fmt": "{:.1f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       12,
+       2
+      ]
+     }
+    }
+   }
+  },
+  "skin_tone": {
+   "label": "Кожа: разброс тона (меньше = лучше)",
+   "fmt": "{:.1f}",
+   "specs": {
+    "default": {
+     "both": {
+      "mode": "lin",
+      "range": [
+       10,
+       3
+      ]
+     }
+    }
+   }
+  }
+ },
+ "composites": {
+  "Symmetry": {
+   "parts": {
+    "asym": 3,
+    "asym_eyes": 1,
+    "asym_brows": 1,
+    "asym_mouth": 1,
+    "asym_jaw": 1
+   }
+  },
+  "Facial Thirds": {
+   "parts": {
+    "thirds_dev": 3,
+    "lower_split": 1
+   }
+  },
+  "Facial Fifths": {
+   "parts": {
+    "fifths_dev": 3,
+    "icd_ew": 1,
+    "ew_W": 1
+   }
+  },
+  "Eye Area": {
+   "parts": {
+    "eye_aspect": 1,
+    "icd_ew": 1,
+    "ew_W": 1,
+    "canthal_tilt": 1.5,
+    "brow_gap": 1,
+    "brow_tilt": 0.5,
+    "ipd_W": 1
+   }
+  },
+  "Canthal Tilt": {
+   "parts": {
+    "canthal_tilt": 1
+   }
+  },
+  "Midface Ratio": {
+   "parts": {
+    "midface_ratio": 1
+   }
+  },
+  "Compactness": {
+   "parts": {
+    "compactness": 1
+   }
+  },
+  "fWHR": {
+   "parts": {
+    "fwhr": 1
+   }
+  },
+  "Jawline": {
+   "parts": {
+    "jaw_W": 1,
+    "gonial": 1,
+    "jaw_taper": 1
+   }
+  },
+  "Chin Projection": {
+   "parts": {
+    "lower_split": 1,
+    "chin_proj": 1,
+    "mouth_chin": 1,
+    "nosew_chinw": 1,
+    "chin_W": 1
+   }
+  },
+  "Cheekbones": {
+   "parts": {
+    "tfwhr": 1,
+    "forehead_W": 1,
+    "jaw_W": 1
+   }
+  },
+  "Bone Structure": {
+   "parts": {
+    "Jawline": 1,
+    "Cheekbones": 1,
+    "Chin Projection": 1,
+    "fWHR": 1
+   }
+  },
+  "Feature Proportions": {
+   "parts": {
+    "nw_icd": 1,
+    "nhwr": 1,
+    "mouth_nose": 1,
+    "mouth_ipd": 1,
+    "mouth_W": 1,
+    "lip_ratio": 1,
+    "philtrum": 1,
+    "mouth_tilt": 0.5
+   }
+  },
+  "Facial Convexity": {
+   "parts": {
+    "convexity": 1
+   }
+  },
+  "Averageness": {
+   "special": "averageness",
+   "tol": 1.5,
+   "norms": {
+    "tfwhr": [
+     1.2,
+     0.08
+    ],
+    "ipd_W": [
+     0.46,
+     0.03
+    ],
+    "compactness": [
+     0.37,
+     0.03
+    ],
+    "nw_W": [
+     0.26,
+     0.03
+    ],
+    "ew_W": [
+     0.21,
+     0.02
+    ],
+    "jaw_W": [
+     0.82,
+     0.06
+    ],
+    "mouth_W": [
+     0.38,
+     0.04
+    ]
+   }
+  },
+  "Neoteny": {
+   "parts": {
+    "ew_W@neoteny": 1,
+    "eye_aspect@neoteny": 1,
+    "nw_W@neoteny": 1,
+    "third_lower@neoteny": 1,
+    "lip_full@neoteny": 1
+   }
+  },
+  "Sexual Dimorphism": {
+   "parts": {
+    "jaw_W@dimorphism": 1,
+    "fwhr@dimorphism": 1,
+    "chin_W@dimorphism": 1,
+    "compactness@dimorphism": 1,
+    "brow_gap@dimorphism": 1,
+    "eye_aspect@dimorphism": 1,
+    "lip_full@dimorphism": 1
+   }
+  },
+  "Skin Quality": {
+   "parts": {
+    "skin_texture": 1,
+    "skin_tone": 1
+   }
+  },
+  "Facial Balance": {
+   "parts": {
+    "Facial Thirds": 1,
+    "Facial Fifths": 1,
+    "Symmetry": 1,
+    "Midface Ratio": 1,
+    "Feature Proportions": 1
+   }
+  },
+  "Harmony": {
+   "parts": {
+    "Symmetry": 2,
+    "Facial Balance": 2,
+    "Facial Thirds": 1,
+    "Facial Fifths": 1,
+    "Eye Area": 1,
+    "Midface Ratio": 1,
+    "Feature Proportions": 1,
+    "Bone Structure": 1,
+    "Averageness": 1,
+    "Facial Convexity": 0.5
+   }
+  },
+  "Overall": {
+   "parts": {
+    "Harmony": 3,
+    "Sexual Dimorphism": 1,
+    "Symmetry": 1,
+    "Facial Thirds": 1,
+    "Facial Fifths": 1,
+    "Bone Structure": 1,
+    "Eye Area": 1,
+    "Midface Ratio": 1,
+    "Canthal Tilt": 1,
+    "Jawline": 1,
+    "Chin Projection": 1,
+    "Cheekbones": 1,
+    "fWHR": 1,
+    "Compactness": 1,
+    "Averageness": 1,
+    "Neoteny": 1,
+    "Skin Quality": 1,
+    "Feature Proportions": 1,
+    "Facial Convexity": 1,
+    "Facial Balance": 1
+   }
+  }
+ }
+}
