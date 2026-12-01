@@ -1,17 +1,24 @@
 name: facebot
 on:
   schedule:
-    - cron: "0 */6 * * *"      # перезапуск каждые 6 часов (лимит задачи у GitHub — 6 ч)
-  workflow_dispatch:            # ручной запуск кнопкой "Run workflow"
+    - cron: "*/30 * * * *"      # страховка: если цепочка оборвалась, она запустится заново
+  workflow_dispatch:
 concurrency:
-  group: facebot                # две копии бота одновременно нельзя (конфликт getUpdates)
+  group: facebot                # одновременно работает только один бот; следующий ждёт в очереди
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+      - name: Поставить в очередь следующий запуск (стартует сразу, как закончится этот)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --repo ${{ github.repository }} --ref ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
