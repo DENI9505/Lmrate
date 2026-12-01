@@ -1,40 +1,32 @@
-
 name: facebot
-
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "*/30 * * * *"      # страховка: если цепочка оборвалась, она запустится заново
   workflow_dispatch:
-
 concurrency:
-  group: facebot
+  group: facebot                # одновременно работает только один бот; следующий ждёт в очереди
   cancel-in-progress: false
-
+permissions:
+  contents: read
+  actions: write
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
-
+    timeout-minutes: 355
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - name: Поставить в очередь следующий запуск (стартует сразу, как закончится этот)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --repo ${{ github.repository }} --ref ${{ github.ref_name }}
+      - name: Системные библиотеки для mediapipe
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libgles2 libegl1 libglib2.0-0
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-
-      - name: Install system libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1 libgles2 libglib2.0-0
-
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run Telegram bot
-        run: python bot.py
+      - run: pip install -r requirements.txt
+      - run: python bot.py
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
