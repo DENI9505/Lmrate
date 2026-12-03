@@ -115,3 +115,9 @@ def fmt_raw(name, v):
         return m["fmt"].format(v)
     except Exception:
         return str(v)
+
+
+def psl(overall):
+    """Overall 0-100 -> PSL 0-8 по точкам из norms.json -> psl.points."""
+    pts = norms().get("psl", {}).get("points") or [[0, 0.5], [100, 8]]
+    return float(np.interp(overall, [p[0] for p in pts], [p[1] for p in pts]))
