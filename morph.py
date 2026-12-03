@@ -3,7 +3,7 @@
 После каждого раунда лицо ИЗМЕРЯЕТСЯ заново на новом фото, так что итоговый балл честный."""
 import cv2
 import numpy as np
-from scipy.spatial import Delaunay
+from scipy.interpolate import RBFInterpolator
 
 import analysis
 import scoring
@@ -38,81 +38,123 @@ def _loss(raw, sex, N):
     return tot
 
 
-def optimize(P, sex, steps=100, cap_frac=0.06, lam=2.0):
-    """Adam по смещениям контрольных точек. cap_frac — макс. сдвиг точки за раунд (доля ширины лица)."""
-    N = scoring.norms()
-    C = CONTROL
-    W = abs(P[454, 0] - P[234, 0])
-    x0 = P[C, :2].copy()
-    base = P.copy()
+IDX = {p: i for i, p in enumerate(CONTROL)}
+EYES = ((468, (33, 133, 159, 145)), (473, (263, 362, 386, 374)))
 
-    def f(x):
-        Q = base.copy()
-        Q[C, :2] = x
-        raw, _ = raw_from_points(Q)
-        return _loss(raw, sex, N) + lam * float((((x - x0) / W) ** 2).sum())
 
-    eps, lr, cap = 0.002 * W, 0.004 * W, cap_frac * W
-    x = x0.copy()
-    m = np.zeros_like(x)
-    v = np.zeros_like(x)
-    for t in range(1, steps + 1):
-        f0 = f(x)
-        g = np.zeros_like(x)
-        for i in range(x.shape[0]):
-            for j in range(2):
-                x[i, j] += eps
-                g[i, j] = (f(x) - f0) / eps
-                x[i, j] -= eps
-        m = 0.9 * m + 0.1 * g
-        v = 0.999 * v + 0.001 * g * g
-        x = x - lr * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-12)
-        x = x0 + np.clip(x - x0, -cap, cap)
+def _tie_irises(x, x0):
+    """Радужка двигается вместе с глазом, а не сама по себе (иначе глаз «рвётся»)."""
+    x = x.copy()
+    for iris, pts in EYES:
+        x[IDX[iris]] = x0[IDX[iris]] + np.mean([x[IDX[p]] - x0[IDX[p]] for p in pts], axis=0)
     return x
 
 
-def spread(P, x_new):
-    """Смещения контрольных точек -> плавное смещение всех 478 точек."""
+# парные точки (левая/правая) и точки на средней линии — морф двигает их СИММЕТРИЧНО
+PAIRS = [(234, 454), (105, 334), (107, 336), (46, 276), (468, 473), (33, 263), (133, 362),
+         (159, 386), (145, 374), (129, 358), (61, 291), (172, 397), (176, 400), (93, 323), (54, 284)]
+MID = [10, 152, 168, 2, 1, 13, 14, 0, 17]
+
+
+def _sym_setup(x0):
+    mid = float(x0[[IDX[p] for p in MID], 0].mean())
+    pairs = []
+    for a, b in PAIRS:
+        if x0[IDX[a], 0] > x0[IDX[b], 0]:
+            a, b = b, a
+        pairs.append((IDX[a], IDX[b]))
+    return mid, pairs, [IDX[p] for p in MID]
+
+
+def _build(theta, mid, pairs, midi, n):
+    x = np.zeros((n, 2))
+    k = 0
+    for ia, ib in pairs:
+        x[ia] = (mid - theta[k], theta[k + 1])
+        x[ib] = (mid + theta[k], theta[k + 1])
+        k += 2
+    for i in midi:
+        x[i] = (mid, theta[k])
+        k += 1
+    return x
+
+
+def _theta0(x0, mid, pairs, midi):
+    t = []
+    for ia, ib in pairs:
+        t += [(x0[ib, 0] - x0[ia, 0]) / 2, (x0[ia, 1] + x0[ib, 1]) / 2]
+    return np.array(t + [x0[i, 1] for i in midi])
+
+
+def optimize(P, sex, steps=100, cap_frac=0.03, lam=2.0):
+    """Adam по параметрам СИММЕТРИЧНОГО лица. cap_frac — макс. сдвиг за раунд (доля ширины лица)."""
+    N = scoring.norms()
     C = CONTROL
     W = abs(P[454, 0] - P[234, 0])
-    disp_c = x_new - P[C, :2]
-    d2 = ((P[:, None, :2] - P[C, :2][None]) ** 2).sum(-1)
-    w = np.exp(-d2 / (2 * (0.15 * W) ** 2))
-    out = P[:, :2] + (w @ disp_c) / (w.sum(1, keepdims=True) + 0.15)
-    out[C] = x_new
-    return out
+    x_orig = P[C, :2].copy()
+    mid, pairs, midi = _sym_setup(x_orig)
+    th0 = _theta0(x_orig, mid, pairs, midi)
+    xs0 = _build(th0, mid, pairs, midi, len(C))      # симметризованная база
+    base = P.copy()
+
+    def to_x(th):
+        return _tie_irises(_build(th, mid, pairs, midi, len(C)), xs0)
+
+    def f(th):
+        x = to_x(th)
+        Q = base.copy()
+        Q[C, :2] = x
+        raw, _ = raw_from_points(Q)
+        return _loss(raw, sex, N) + lam * float((((x - x_orig) / W) ** 2).sum())
+
+    eps, lr, cap = 0.002 * W, 0.003 * W, cap_frac * W
+    th = th0.copy()
+    m = np.zeros_like(th)
+    v = np.zeros_like(th)
+    for t in range(1, steps + 1):
+        f0 = f(th)
+        g = np.zeros_like(th)
+        for i in range(th.size):
+            th[i] += eps
+            g[i] = (f(th) - f0) / eps
+            th[i] -= eps
+        m = 0.9 * m + 0.1 * g
+        v = 0.999 * v + 0.001 * g * g
+        th = th - lr * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-12)
+        th = th0 + np.clip(th - th0, -cap, cap)
+    return to_x(th)
 
 
-def warp(img, src, dst):
+def warp(img, src, dst, P):
+    """Плавная деформация (thin-plate spline) вместо кусочно-аффинной: без разрывов и дыр.
+    src/dst — контрольные точки до/после. Вокруг лица стоят неподвижные якоря.
+    Если поле даёт складки (якобиан < 0.3), смещения автоматически ослабляются."""
     h, w = img.shape[:2]
-    anchors = np.array([[0, 0], [w / 2, 0], [w - 1, 0], [0, h / 2], [w - 1, h / 2],
-                        [0, h - 1], [w / 2, h - 1], [w - 1, h - 1]], float)
-    S, D = np.vstack([src, anchors]), np.vstack([dst, anchors])
-    D[:, 0], D[:, 1] = np.clip(D[:, 0], 0, w - 1), np.clip(D[:, 1], 0, h - 1)
-    moved = np.abs(S - D).max(1) > 0.25
-    out = img.copy()
-    for t in Delaunay(S).simplices:
-        if not moved[t].any():
-            continue
-        s, d = S[t].astype(np.float32), D[t].astype(np.float32)
-        x, y, bw, bh = cv2.boundingRect(d)
-        roi = out[y:y + bh, x:x + bw]
-        bh, bw = roi.shape[:2]
-        if bw < 1 or bh < 1:
-            continue
-        d_rel = d - np.array([x, y], np.float32)
-        e1, e2 = d_rel[1] - d_rel[0], d_rel[2] - d_rel[0]
-        if abs(e1[0] * e2[1] - e1[1] * e2[0]) < 1e-2:       # вырожденный треугольник
-            continue
-        M = cv2.getAffineTransform(d_rel, s)
-        patch = cv2.warpAffine(img, M, (bw, bh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
-                               borderMode=cv2.BORDER_REFLECT)
-        mask = np.zeros((bh, bw), np.uint8)
-        poly = np.round(d_rel).astype(np.int32)
-        cv2.fillConvexPoly(mask, poly, 255)
-        cv2.polylines(mask, [poly], True, 255, 1)       # закрываем швы между треугольниками
-        roi[mask > 0] = patch[mask > 0]
-    return out
+    W = abs(P[454, 0] - P[234, 0])
+    c = P[[10, 152, 234, 454], :2].mean(0)
+    ang = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    ring = np.c_[c[0] + 0.95 * W * np.cos(ang), c[1] + 1.15 * W * np.sin(ang)]
+    border = np.array([[0, 0], [w / 2, 0], [w - 1, 0], [0, h / 2], [w - 1, h / 2],
+                       [0, h - 1], [w / 2, h - 1], [w - 1, h - 1]], float)
+    anchors = np.vstack([ring, border])
+    q = np.vstack([dst, anchors])                                   # куда
+    d_src = np.vstack([src - dst, np.zeros_like(anchors)])          # откуда: смещение обратного отображения
+    step = 8
+    gx, gy = np.meshgrid(np.arange(0, w + step, step), np.arange(0, h + step, step))
+    grid = np.c_[gx.ravel(), gy.ravel()].astype(float)
+    for k in range(5):
+        rbf = RBFInterpolator(q, d_src * (0.6 ** k), kernel="thin_plate_spline", smoothing=5.0)
+        D = rbf(grid).reshape(gx.shape + (2,))
+        dxy = np.gradient(D[..., 0], step, axis=1), np.gradient(D[..., 0], step, axis=0)
+        dyx = np.gradient(D[..., 1], step, axis=1), np.gradient(D[..., 1], step, axis=0)
+        det = (1 + dxy[0]) * (1 + dyx[1]) - dxy[1] * dyx[0]
+        if det.min() > 0.3:
+            break
+    Dfull = cv2.resize(D.astype(np.float32), (gx.shape[1] * step, gx.shape[0] * step),
+                       interpolation=cv2.INTER_LINEAR)[:h, :w]
+    xx, yy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    return cv2.remap(img, xx + Dfull[..., 0], yy + Dfull[..., 1], cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REPLICATE)
 
 
 def _rate(img, P, skin, sex):
@@ -121,7 +163,7 @@ def _rate(img, P, skin, sex):
     return scoring.rate(raw, sex)["composites"]
 
 
-def run(img_bgr, sex, rounds=4, target=97.0):
+def run(img_bgr, sex, rounds=3, target=97.0, cap_frac=0.03):
     """-> dict(jpeg, history, before, after). Бросает analysis.FaceError, если лицо не найдено."""
     img, P = analysis.locate(img_bgr)
     skin = analysis.skin_metrics(img, P)       # кожа от warp не меняется — берём исходную
@@ -129,8 +171,8 @@ def run(img_bgr, sex, rounds=4, target=97.0):
     best_img, best = img, before
     history = [before["Overall"]]
     for _ in range(rounds):
-        x = optimize(P, sex)
-        new = warp(img, P[:, :2], spread(P, x))
+        x = optimize(P, sex, cap_frac=cap_frac)
+        new = warp(img, P[CONTROL, :2], x, P)
         try:
             img2, P2 = analysis.locate(new)
         except analysis.FaceError:
