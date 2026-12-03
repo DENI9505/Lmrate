@@ -44,7 +44,7 @@ def _landmarks(img):
     with _lock:
         res = _lm.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
     if not res.face_landmarks:
-        raise FaceError("Лицо не найдено. Нужно чёткое фронтальное фото.")
+        raise FaceError("no_face")
     P = np.array([[p.x * w, p.y * h, p.z * w] for p in res.face_landmarks[0]])  # 478 точек, с радужкой
     a, b = sorted([P[468, :2], P[473, :2]], key=lambda p: p[0])  # выравниваем крен
     ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
@@ -81,14 +81,17 @@ def skin_metrics(img, P):
     return _skin(img, P)
 
 
-def measure(img_bgr):
-    """-> (raw: dict, annotated_jpeg: bytes, warnings: list[str])"""
+def measure_full(img_bgr):
+    """-> (leveled_img, P, raw, warns) ; warns — коды ('yaw')"""
     img, P = _landmarks(img_bgr)
     R, aux = raw_from_points(P)
     R.update(_skin(img, P))
-    warns = []
-    if abs(aux["yaw"]) > 0.08:
-        warns.append("Голова повёрнута — точность ниже, нужен анфас.")
+    return img, P, R, (["yaw"] if abs(aux["yaw"]) > 0.08 else [])
+
+
+def annotate(img, P):
+    """Статичная картинка с линиями (запасной вариант, если видео не собралось)."""
+    _, aux = raw_from_points(P)
     xs, mid, brow_y = aux["xs"], aux["mid"], aux["brow_y"]
     vis = img.copy()
     th = max(1, vis.shape[1] // 600)
@@ -99,4 +102,10 @@ def measure(img_bgr):
     cv2.line(vis, (int(mid), int(P[10, 1])), (int(mid), int(P[152, 1])), (0, 255, 0), th)
     for i in (33, 133, 263, 362, 61, 291, 172, 397, 234, 454, 129, 358, 468, 473):
         cv2.circle(vis, (int(P[i, 0]), int(P[i, 1])), th + 2, (0, 0, 255), -1)
-    return R, cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes(), warns
+    return cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
+
+
+def measure(img_bgr):
+    """-> (raw, annotated_jpeg, warnings) — для cli.py"""
+    img, P, R, warns = measure_full(img_bgr)
+    return R, annotate(img, P), warns

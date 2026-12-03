@@ -168,7 +168,7 @@ def run(img_bgr, sex, rounds=3, target=97.0, cap_frac=0.03):
     img, P = analysis.locate(img_bgr)
     skin = analysis.skin_metrics(img, P)       # кожа от warp не меняется — берём исходную
     before = _rate(img, P, skin, sex)
-    best_img, best = img, before
+    orig_img, best_img, best = img, img, before
     history = [before["Overall"]]
     for _ in range(rounds):
         x = optimize(P, sex, cap_frac=cap_frac)
@@ -186,4 +186,5 @@ def run(img_bgr, sex, rounds=3, target=97.0, cap_frac=0.03):
         if comp["Overall"] >= target:
             break
     jpeg = cv2.imencode(".jpg", best_img, [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
-    return {"jpeg": jpeg, "history": history, "before": before, "after": best}
+    return {"jpeg": jpeg, "history": history, "before": before, "after": best,
+            "orig_img": orig_img, "morph_img": best_img}

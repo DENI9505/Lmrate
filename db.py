@@ -23,6 +23,8 @@ def init():
     CREATE TABLE IF NOT EXISTS done(user_id INTEGER, task_id INTEGER, PRIMARY KEY(user_id, task_id));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
     """)
+    if "lang" not in [r["name"] for r in _c.execute("PRAGMA table_info(users)")]:
+        _c.execute("ALTER TABLE users ADD COLUMN lang TEXT")   # миграция старых баз
     _c.commit()
 
 
@@ -58,6 +60,15 @@ def user(uid):
         _w("INSERT INTO users(id, attempts) VALUES(?,?)", (uid, int(get("start_attempts"))))
         r = _r("SELECT * FROM users WHERE id=?", (uid,))
     return dict(r[0])
+
+
+def get_lang(uid):
+    return user(uid).get("lang")
+
+
+def set_lang(uid, lang):
+    user(uid)
+    _w("UPDATE users SET lang=? WHERE id=?", (lang, uid))
 
 
 def add_attempts(uid, n):
