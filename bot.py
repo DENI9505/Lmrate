@@ -8,7 +8,7 @@ import numpy as np
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import (BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton,
-                           InlineKeyboardMarkup, Message)
+                           InlineKeyboardMarkup, InputMediaDocument, Message)
 
 import db
 import morph
@@ -25,7 +25,7 @@ pending: dict[int, bytes] = {}     # фото только в памяти, на
 mode: dict[int, str] = {}          # "morph" после нажатия кнопки Morph
 last: dict[int, dict] = {}
 morph_lock = asyncio.Semaphore(1)  # morph тяжёлый — по одному
-_last_backup_msg = None
+_backup_msg = None                 # id закреплённого сообщения с бэкапом (обновляем его на месте)
 
 is_admin = lambda uid: uid == ADMIN_ID
 btn = lambda text, data=None, url=None: InlineKeyboardButton(text=text, callback_data=data, url=url)
@@ -150,10 +150,12 @@ async def addtask(m: Message):
         return
     p = parse_addtask(m.text)
     if not p:
-        return await m.answer("Формат:\n/addtask <награда> <@канал или -> <ссылка> <название>\n"
-                              "Пример: /addtask 2 @mychannel https://t.me/mychannel Подписаться на канал\n"
-                              "«-» вместо канала = задание без проверки (по честному слову).\n"
-                              "Для проверки подписки бот должен быть админом в этом канале.")
+        return await m.answer("Не понял формат. Примеры:\n"
+                              "/addtask 2 @канал Подписаться на канал\n"
+                              "(подписка проверяется, бот должен быть админом в канале)\n\n"
+                              "/addtask 1 - https://ссылка Посмотреть видео\n"
+                              "(без проверки, награда по честному слову)\n\n"
+                              "Порядок: награда, затем @канал или «-», затем ссылка (для @канала можно не писать), затем название.")
     reward, chat, url, title = p
     tid = db.add_task(title, url, chat, reward)
     await m.answer(f"✅ Задание #{tid} добавлено ({'проверяется' if chat else 'без проверки'}).")
@@ -386,20 +388,34 @@ async def on_morph(c: CallbackQuery):
 
 
 # ───────────── сохранность базы (Actions стирает диск при перезапуске) ─────────────
+async def _find_backup_msg():
+    pm = (await bot.get_chat(ADMIN_ID)).pinned_message
+    if pm and pm.document and pm.document.file_name == BACKUP_NAME:
+        return pm.message_id
+    return None
+
+
 async def do_backup():
-    """Снимок базы -> документ в личку админу + закрепление. При старте база восстанавливается оттуда."""
-    global _last_backup_msg
+    """Снимок базы -> ОДНО закреплённое сообщение у админа. Файл в нём обновляется молча (edit),
+    новые сообщения и уведомления о закреплении появляются только при первом бэкапе."""
+    global _backup_msg
     try:
         db.snapshot("backup.db")
+        media = InputMediaDocument(media=FSInputFile("backup.db", filename=BACKUP_NAME), caption="💾 backup")
+        if _backup_msg is None:
+            _backup_msg = await _find_backup_msg()
+        if _backup_msg:
+            try:
+                await bot.edit_message_media(media=media, chat_id=ADMIN_ID, message_id=_backup_msg)
+                return
+            except Exception as e:
+                if "not modified" in str(e).lower():
+                    return
+                logging.warning("edit backup failed, send new: %s", e)
         msg = await bot.send_document(ADMIN_ID, FSInputFile("backup.db", filename=BACKUP_NAME),
                                       caption="💾 backup", disable_notification=True)
         await bot.pin_chat_message(ADMIN_ID, msg.message_id, disable_notification=True)
-        if _last_backup_msg:
-            try:
-                await bot.unpin_chat_message(ADMIN_ID, _last_backup_msg)
-            except Exception:
-                pass
-        _last_backup_msg = msg.message_id
+        _backup_msg = msg.message_id
     except Exception:
         db.dirty = True
         logging.exception("backup failed")
